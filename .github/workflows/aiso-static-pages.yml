@@ -1,0 +1,46 @@
+name: Deploy static AISO lander
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/aiso-static-pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Write only the public landing page
+        run: |
+          mkdir -p public-site
+          cat > public-site/index.html <<'AISO_HTML'
+          <!doctype html>
+          <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="AISO Beta verifies and replays answers from your local Ollama model without generating them again."><title>AISO Beta | TensorRent</title><style>
+          :root{color-scheme:dark;background:#111a1d;color:#edf3ed;font:17px/1.6 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}main{max-width:920px;margin:auto;padding:48px 24px 72px}header{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-bottom:1px solid #35474a;padding-bottom:18px}.eyebrow{color:#9be9c0;font-size:.86rem;letter-spacing:.12em;font-weight:700}h1{font-size:clamp(3rem,9vw,6rem);line-height:1;margin:48px 0 12px;letter-spacing:-.055em}h2{font-size:1.45rem;margin:0 0 10px}p{max-width:65ch}.lead{font-size:1.3rem;color:#bed0c9}.links{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0 36px}a{color:#a9f1ca}a.button{padding:10px 17px;border:1px solid #77c899;border-radius:6px;display:inline-block;text-decoration:none;font-weight:700}.primary{background:#a9f1ca;color:#10221a}a:focus-visible{outline:3px solid #fff;outline-offset:4px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px}.card{background:#1b292b;border:1px solid #374d4c;border-radius:8px;padding:21px}.card p{margin:0;color:#d1dfd6}.start{margin-top:36px;border-top:1px solid #35474a;padding-top:25px}code{background:#273437;padding:2px 5px;border-radius:3px}footer{margin-top:40px;color:#bed0c9}
+          </style></head><body><main>
+          <header><span class="eyebrow">TENSORRENT / KOBA42</span><a href="https://github.com/tensorrent/Open-Beta-AiSO">GitHub docs</a></header>
+          <h1>AISO Beta</h1><p class="eyebrow">ARTIFACTUAL INTELLIGENCE STATE ORCHESTRATION</p>
+          <p class="lead">Run your local model once. On a matching request, AISO checks the saved answer and replays it without running the model again.</p>
+          <div class="links"><a class="button primary" href="mailto:info@koba42.com?subject=AISO%20beta%20access">Request beta access</a><a class="button" href="https://github.com/tensorrent/Open-Beta-AiSO/blob/main/.github/QUICKSTART.md">Read the quickstart</a></div>
+          <div class="cards"><section class="card"><h2>Local by default</h2><p>Works with local Ollama on macOS and Linux. The basic workflow needs no hosted API key or beta account.</p></section><section class="card"><h2>Reuse after a restart</h2><p>The answer lives in a store on your disk. Keep the same prompt, model and settings to replay a saved result.</p></section><section class="card"><h2>Verify the stored answer</h2><p>AISO checks the saved content against its hash. This checks integrity; it does not make a model’s answer more accurate.</p></section></div>
+          <section class="start"><h2>Already have a beta ZIP?</h2><p>Unzip it, open <code>START-HERE.md</code>, and run <code>sh smoke-test.sh</code>. The test uses a synthetic answer and no network. The ZIP is invite-only; this page does not distribute an installer or host sign-up.</p><p><a href="https://github.com/tensorrent/Open-Beta-AiSO/blob/main/.github/PRIVACY.md">Privacy and data handling</a> · <a href="https://github.com/tensorrent/Open-Beta-AiSO/blob/main/.github/REPLAY.md">Replay and compatibility</a></p></section>
+          <footer>AISO Beta is a TensorRent project. <a href="https://koba42.com/">KOBA42</a></footer>
+          </main></body></html>
+          AISO_HTML
+          touch public-site/.nojekyll
+          test -s public-site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public-site
+      - name: Publish
+        id: publish
+        uses: actions/deploy-pages@v4
